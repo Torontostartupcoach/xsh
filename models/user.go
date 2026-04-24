@@ -39,15 +39,41 @@ func UserFromAPIResult(result map[string]interface{}) *User {
 	}()
 
 	legacy, _ := result["legacy"].(map[string]interface{})
+	core, _ := result["core"].(map[string]interface{})
+	avatar, _ := result["avatar"].(map[string]interface{})
 	restID, _ := result["rest_id"].(string)
 
 	if restID == "" {
 		return nil
 	}
 
+	if legacy == nil {
+		legacy = map[string]interface{}{}
+	}
+	if core == nil {
+		core = map[string]interface{}{}
+	}
+	if avatar == nil {
+		avatar = map[string]interface{}{}
+	}
+
+	name := GetString(legacy, "name")
+	if name == "" {
+		name = GetString(core, "name")
+	}
+
+	handle := GetString(legacy, "screen_name")
+	if handle == "" {
+		handle = GetString(core, "screen_name")
+	}
+
 	// Parse timestamp
 	var createdAt *time.Time
-	if rawDate, ok := legacy["created_at"].(string); ok && rawDate != "" {
+	rawDate := GetString(legacy, "created_at")
+	if rawDate == "" {
+		rawDate = GetString(core, "created_at")
+	}
+	if rawDate != "" {
 		if t, err := time.Parse("Mon Jan 02 15:04:05 -0700 2006", rawDate); err == nil {
 			createdAt = &t
 		}
@@ -78,6 +104,9 @@ func UserFromAPIResult(result map[string]interface{}) *User {
 
 	// Parse profile image URL (use larger size)
 	profileImageURL, _ := legacy["profile_image_url_https"].(string)
+	if profileImageURL == "" {
+		profileImageURL = GetString(avatar, "image_url")
+	}
 	profileImageURL = replaceAll(profileImageURL, "_normal", "_400x400")
 
 	// Get counts
@@ -91,8 +120,8 @@ func UserFromAPIResult(result map[string]interface{}) *User {
 
 	return &User{
 		ID:               restID,
-		Name:             GetString(legacy, "name"),
-		Handle:           GetString(legacy, "screen_name"),
+		Name:             name,
+		Handle:           handle,
 		Bio:              GetString(legacy, "description"),
 		Location:         GetString(legacy, "location"),
 		Website:          website,

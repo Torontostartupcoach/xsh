@@ -239,6 +239,46 @@ func TestUserFromAPIResult(t *testing.T) {
 }
 
 // TestUserFromAPIResultNil tests user parsing with nil data
+func TestUserFromAPIResultCoreFallback(t *testing.T) {
+	result := map[string]interface{}{
+		"rest_id": "2717506272",
+		"core": map[string]interface{}{
+			"created_at":  "Fri Aug 08 17:05:51 +0000 2014",
+			"name":        "OpenClaw Toronto",
+			"screen_name": "OpenClawTo",
+		},
+		"legacy": map[string]interface{}{
+			"description":        "Builder community",
+			"followers_count":    8303.0,
+			"friends_count":      6267.0,
+			"statuses_count":     4321.0,
+			"listed_count":       319.0,
+			"profile_banner_url": "https://pbs.twimg.com/profile_banners/2717506272/1773238213",
+		},
+		"avatar": map[string]interface{}{
+			"image_url": "https://pbs.twimg.com/profile_images/2031732466797441024/ny8gFfEy_normal.jpg",
+		},
+	}
+
+	user := models.UserFromAPIResult(result)
+
+	if user == nil {
+		t.Fatal("UserFromAPIResult() returned nil")
+	}
+
+	if user.Name != "OpenClaw Toronto" {
+		t.Errorf("Name = %v, want 'OpenClaw Toronto'", user.Name)
+	}
+
+	if user.Handle != "OpenClawTo" {
+		t.Errorf("Handle = %v, want 'OpenClawTo'", user.Handle)
+	}
+
+	if user.ProfileImageURL != "https://pbs.twimg.com/profile_images/2031732466797441024/ny8gFfEy_400x400.jpg" {
+		t.Errorf("ProfileImageURL = %v, want resized avatar URL", user.ProfileImageURL)
+	}
+}
+
 func TestUserFromAPIResultNil(t *testing.T) {
 	result := map[string]interface{}{}
 
